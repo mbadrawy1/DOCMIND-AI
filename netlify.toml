@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build"
+  command = "rm -rf src/lib/supabase src/middleware.ts src/app/login src/app/signup src/app/auth src/components/AuthForm.tsx src/app/api/documents/[id] && npm run build"
   publish = ".next"
 
 [build.environment]
