@@ -1,74 +1,78 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import ChatArea from '@/components/ChatArea';
 import UploadModal from '@/components/UploadModal';
 import EmptyState from '@/components/EmptyState';
-import { Document, ChatMessage } from '@/lib/supabase';
+import { Document, ChatMessage, DocumentChunk } from '@/lib/types';
 
-interface HomeClientProps {
-  userEmail: string;
+interface SessionDocument {
+  document: Document;
+  chunks: DocumentChunk[];
+  messages: ChatMessage[];
 }
 
-export default function HomeClient({ userEmail }: HomeClientProps) {
-  const [documents, setDocuments] = useState<Document[]>([]);
-  const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+export default function HomeClient() {
+  const [docs, setDocs] = useState<Record<string, SessionDocument>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [sidebarView, setSidebarView] = useState<'library' | 'recent' | 'collections' | 'trash'>('library');
+  const [sidebarView, setSidebarView] =
+    useState<'library' | 'recent' | 'collections' | 'trash'>('library');
 
-  const fetchDocuments = useCallback(async () => {
-    try {
-      const res = await fetch('/api/documents');
-      const data = await res.json();
-      setDocuments(data.documents || []);
-    } catch (error) {
-      console.error('Failed to fetch documents:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const documents = Object.values(docs).map((d) => d.document);
+  const selected = selectedId ? docs[selectedId] : null;
 
-  useEffect(() => {
-    fetchDocuments();
-  }, [fetchDocuments]);
-
-  const handleSelectDocument = async (doc: Document) => {
-    setSelectedDocument(doc);
-    try {
-      const res = await fetch(`/api/documents/${doc.id}`);
-      const data = await res.json();
-      setMessages(data.messages || []);
-    } catch (error) {
-      console.error('Failed to fetch document details:', error);
-    }
+  const handleSelectDocument = (doc: Document) => {
+    setSelectedId(doc.id);
   };
 
-  const handleUploadComplete = (doc: Document) => {
-    setDocuments((prev) => [doc, ...prev]);
-    setSelectedDocument(doc);
+  const handleUploadComplete = (
+    document: Document,
+    chunks: DocumentChunk[],
+    summary: unknown
+  ) => {
+    const initialMessages: ChatMessage[] = [];
+    if (summary) {
+      initialMessages.push({
+        id: crypto.randomUUID(),
+        document_id: document.id,
+        role: 'assistant',
+        content: JSON.stringify(summary),
+        sources: [],
+        created_at: new Date().toISOString(),
+      });
+    }
+    setDocs((prev) => ({
+      ...prev,
+      [document.id]: { document, chunks, messages: initialMessages },
+    }));
+    setSelectedId(document.id);
     setIsUploadModalOpen(false);
-    handleSelectDocument(doc);
   };
 
-  const handleDeleteDocument = async (docId: string) => {
-    try {
-      await fetch(`/api/documents/${docId}`, { method: 'DELETE' });
-      setDocuments((prev) => prev.filter((d) => d.id !== docId));
-      if (selectedDocument?.id === docId) {
-        setSelectedDocument(null);
-        setMessages([]);
-      }
-    } catch (error) {
-      console.error('Failed to delete document:', error);
-    }
+  const handleDeleteDocument = (docId: string) => {
+    setDocs((prev) => {
+      const next = { ...prev };
+      delete next[docId];
+      return next;
+    });
+    if (selectedId === docId) setSelectedId(null);
   };
 
   const handleNewMessage = (message: ChatMessage) => {
-    setMessages((prev) => [...prev, message]);
+    setDocs((prev) => {
+      const entry = prev[message.document_id];
+      if (!entry) return prev;
+      return {
+        ...prev,
+        [message.document_id]: {
+          ...entry,
+          messages: [...entry.messages, message],
+        },
+      };
+    });
   };
 
   const filteredDocuments = documents.filter((doc) => {
@@ -81,23 +85,23 @@ export default function HomeClient({ userEmail }: HomeClientProps) {
     <div className="flex h-screen overflow-hidden bg-gray-50">
       <Sidebar
         documents={filteredDocuments}
-        selectedDocument={selectedDocument}
+        selectedDocument={selected?.document ?? null}
         onSelectDocument={handleSelectDocument}
         onUploadClick={() => setIsUploadModalOpen(true)}
         onDeleteDocument={handleDeleteDocument}
-        isLoading={isLoading}
+        isLoading={false}
         activeView={sidebarView}
         onViewChange={setSidebarView}
-        userEmail={userEmail}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {selectedDocument ? (
+        {selected ? (
           <>
-            <Header document={selectedDocument} />
+            <Header document={selected.document} />
             <ChatArea
-              document={selectedDocument}
-              messages={messages}
+              document={selected.document}
+              chunks={selected.chunks}
+              messages={selected.messages}
               onNewMessage={handleNewMessage}
             />
           </>

@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Document, ChatMessage } from '@/lib/supabase';
+import { Document, ChatMessage, DocumentChunk } from '@/lib/types';
 
 interface ChatAreaProps {
   document: Document;
+  chunks: DocumentChunk[];
   messages: ChatMessage[];
   onNewMessage: (message: ChatMessage) => void;
 }
@@ -15,7 +16,7 @@ interface SummaryData {
   suggestedQuestions: string[];
 }
 
-export default function ChatArea({ document, messages, onNewMessage }: ChatAreaProps) {
+export default function ChatArea({ document, chunks, messages, onNewMessage }: ChatAreaProps) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -44,7 +45,7 @@ export default function ChatArea({ document, messages, onNewMessage }: ChatAreaP
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, document_id: document.id }),
+        body: JSON.stringify({ question, chunks }),
       });
       const data = await res.json();
       const assistantMsg: ChatMessage = {

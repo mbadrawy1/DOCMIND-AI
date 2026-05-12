@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Document } from '@/lib/supabase';
+import { Document, DocumentChunk } from '@/lib/types';
 
 interface UploadModalProps {
   onClose: () => void;
-  onUploadComplete: (doc: Document) => void;
+  onUploadComplete: (doc: Document, chunks: DocumentChunk[], summary: unknown) => void;
 }
 
 export default function UploadModal({ onClose, onUploadComplete }: UploadModalProps) {
@@ -65,7 +65,10 @@ export default function UploadModal({ onClose, onUploadComplete }: UploadModalPr
       setProgress(100);
       setStage('Complete!');
 
-      setTimeout(() => onUploadComplete(data.document), 500);
+      setTimeout(
+        () => onUploadComplete(data.document, data.chunks ?? [], data.summary ?? null),
+        500
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
       setUploading(false);

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Document } from '@/lib/supabase';
+import { Document } from '@/lib/types';
 
 interface HeaderProps {
   document: Document;
@@ -36,9 +36,7 @@ export default function Header({ document }: HeaderProps) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </button>
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center ml-1">
-          <span className="text-white text-xs font-semibold">M</span>
-        </div>
+
       </div>
     </header>
   );

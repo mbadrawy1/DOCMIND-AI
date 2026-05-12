@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Document } from '@/lib/supabase';
-import { logoutAction } from '@/app/auth/actions';
+import { Document } from '@/lib/types';
 
 interface SidebarProps {
   documents: Document[];
@@ -13,7 +12,6 @@ interface SidebarProps {
   isLoading: boolean;
   activeView: string;
   onViewChange: (view: 'library' | 'recent' | 'collections' | 'trash') => void;
-  userEmail?: string;
 }
 
 export default function Sidebar({
@@ -25,9 +23,7 @@ export default function Sidebar({
   isLoading,
   activeView,
   onViewChange,
-  userEmail,
 }: SidebarProps) {
-  const initial = (userEmail?.[0] ?? '?').toUpperCase();
   const navItems = [
     { key: 'library' as const, label: 'Library', icon: LibraryIcon },
     { key: 'recent' as const, label: 'Recent', icon: ClockIcon },
@@ -51,7 +47,7 @@ export default function Sidebar({
 
       {/* Workspace Label */}
       <div className="px-5 pt-4 pb-2">
-        <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Workspace</span>
+        <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Session</span>
       </div>
 
       {/* Upload Button */}
@@ -140,32 +136,11 @@ export default function Sidebar({
         )}
       </div>
 
-      {/* Bottom: account info + logout */}
-      <div className="border-t border-gray-100 p-3 space-y-2">
-        {userEmail && (
-          <div className="flex items-center gap-2.5 px-2 py-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
-              {initial}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-gray-700 truncate" title={userEmail}>
-                {userEmail}
-              </p>
-              <p className="text-[10px] text-gray-400">Signed in</p>
-            </div>
-          </div>
-        )}
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-            </svg>
-            Logout
-          </button>
-        </form>
+      {/* Bottom: session notice */}
+      <div className="border-t border-gray-100 p-3">
+        <div className="px-2 py-1.5 text-[10px] text-gray-400 leading-relaxed">
+          Session-only — documents reset when you refresh or close this tab.
+        </div>
       </div>
     </aside>
   );
