@@ -1,32 +1,28 @@
 # DocMind AI
 
-**DocMind AI** is an intelligent document analysis app built with [Next.js](https://nextjs.org). You sign in, upload PDFs, and chat with your documents using retrieval-augmented generation (RAG): text is chunked and embedded, stored in [Supabase](https://supabase.com) (Postgres + vector search), and answers are generated with [Google Gemini](https://ai.google.dev/) grounded in the most relevant passages—with page-level citations when possible.
+DocMind AI is a document analysis app: sign in, upload PDFs, and chat with them. Text is chunked and embedded into Supabase (Postgres with vector search), and answers come from Google Gemini, grounded in the retrieved passages with page-level citations where the page can be resolved.
 
-## Try it live
+## How it works
 
-Open the deployed app to explore the full flow (sign in, upload, ask questions):
+1. **Upload** (`src/app/api/documents/upload/route.ts`): `pdf-parse` extracts the text page by page, with a custom renderer that keeps line breaks so headings and tables survive the extraction.
+2. **Chunk** (`src/lib/chunker.ts`): each page is split into 1000-character chunks with 200 characters of overlap, and every chunk keeps its page number. Chunks under 20 characters are dropped.
+3. **Embed** (`src/lib/gemini.ts`): `gemini-embedding-001` returns 768-dimension vectors. The model's default output is 3072 dimensions, so the code calls the REST endpoint directly and asks for a Matryoshka-truncated 768-dim vector that fits the `vector(768)` column.
+4. **Store**: chunks, page numbers and embeddings sit in Supabase next to the document, behind Supabase auth.
+5. **Ask** (`src/app/api/chat/route.ts`): the question is embedded, the nearest chunks are retrieved, and Gemini answers from them, citing the page numbers it used.
 
-[https://docmind-ai-rag.netlify.app/](https://docmind-ai-rag.netlify.app/)
+## Stack
 
-## Getting started (local)
+Next.js (App Router) · TypeScript · Supabase (Postgres, vector search, auth) · Google Gemini · pdf-parse
 
-Run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. Configure Supabase and Gemini API credentials as required by your environment (see project env setup).
+Set `GOOGLE_GEMINI_API_KEY` and the Supabase URL and keys in your environment, then open [http://localhost:3000](http://localhost:3000).
 
-## Learn more
+## Notes
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying)
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to optimize and load [Geist](https://vercel.com/font).
+The chunker is deliberately simple: fixed-size windows with overlap rather than a semantic splitter, which is cheap and predictable but splits long tables. A page-aware layout splitter is the obvious next step.
